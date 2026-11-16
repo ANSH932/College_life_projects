@@ -24,15 +24,15 @@ int main()
 			{
 				printf("the first digit is not even!\n");
 			}
-			else if (e%2==0)
+			if (e%2==0)
 			{
 				printf("the last digit is not odd!\n");
 			}
-			else if (b+c!=d)
+			if (b+c!=d)
 			{
 				printf("the sum of second and third digit is not equals the fourth digit!\n");
 			}
-			else if (PIN%5!=0)
+			if (PIN%5!=0)
 			{
 				printf("the PIN is not divisible of 5!\n");
 			}

@@ -55,7 +55,6 @@ int main(){
 		}
 	}
 	
-	printf("Invalid value\nExiting...");
-	sleep(2);
+	printf("Invalid value\n");
 	return 0;
 }
