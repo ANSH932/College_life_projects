@@ -1,0 +1,189 @@
+================================================================================
+PROJECT SPECIFICATION: RackGuard_CLI
+================================================================================
+Client Brief: Night-Shift Server Rack Command-Line Utility
+Target Environment: Local Terminal (Lightweight, Fast, Crash-Resistant)
+
+OVERVIEW
+--------------------------------------------------------------------------------
+Our web dashboard is too bloated and lags during live incidents. We need a fast,
+lightweight terminal utility called RackGuard_CLI for our night-shift operators.
+Operators frequently make typing mistakes under pressure, so edge-case handling
+is mandatory—this tool must not crash mid-incident.
+
+Below is the exact flow and what the program must print at every stage.
+
+================================================================================
+1. OPERATOR ACCESS GATE
+================================================================================
+- Authorization Code: 4927
+- Attempt Limit: 3 real attempts.
+
+Exact Prompts & Outputs:
+1. Prompt operator:
+     Enter 4-digit Authorization Code:
+2. If input is negative or NOT a 4-digit number (e.g., 88, -1234, 12345):
+   - Print:
+       [ERROR] Invalid format. Enter a 4-digit code (1000-9999). Attempts unchanged.
+   - Do NOT deduct an attempt. Prompt again.
+3. If input is a valid 4-digit number, but NOT 4927:
+   - Deduct 1 attempt.
+   - If attempts remain, print:
+       [DENIED] Incorrect code. Attempts remaining: <remaining_attempts>
+     and prompt again.
+   - If 0 attempts remain, print:
+       [LOCKOUT] Maximum attempts reached. System locked. Exiting...
+     and terminate the program immediately.
+4. If input is 4927:
+   - Print:
+       [GRANTED] Access authorized. Welcome to RackGuard_CLI.
+   - Proceed to the Persistent Control Menu.
+
+================================================================================
+2. PERSISTENT CONTROL MENU
+================================================================================
+This menu must appear after authentication and automatically reappear after
+every completed option (1, 2, or 3) until the operator chooses Option 4.
+
+Exact Menu Print:
+  === RACKGUARD CONTROL MENU ===
+  1. Live Packet Stream Audit
+  2. Server Thermal Stress Test
+  3. Security Key Integrity Check
+  4. Shutdown
+  Select option:
+
+- If an unrecognized option is entered (anything other than 1-4):
+  - Print:
+      [ERROR] Invalid option. Please select 1-4.
+  - Re-display the menu immediately.
+
+================================================================================
+3. OPTION 1: LIVE PACKET STREAM AUDIT
+================================================================================
+Operators manually feed packet sizes (in bytes) one by one continuously.
+Do NOT return to the main menu after each packet—keep asking for the next
+packet until either 0 is entered or a DDoS Burst is triggered.
+
+Exact Prompts & Outputs:
+1. On entering Option 1, print:
+     --- LIVE PACKET STREAM AUDIT (Enter 0 to finish) ---
+2. Repeatedly prompt:
+     Enter packet size (bytes):
+3. Handle each entered packet size:
+   - Corrupted Log (negative number, < 0):
+     * Print:
+         [WARNING] Corrupted packet ignored.
+     * Ignore completely in all stats (count, total, avg, min, max).
+     * Must NOT reset an active oversized threat streak.
+     * Prompt for the next packet.
+   - Normal Packet (1 to 1500 bytes):
+     * Include in all stats.
+     * Reset consecutive oversized threat streak to 0.
+     * (Optional status print: [OK] Normal packet logged.)
+     * Prompt for the next packet.
+   - Oversized Threat (strictly > 1500 bytes):
+     * Include in all stats and increment consecutive threat streak by 1.
+     * If streak is 1 or 2, print:
+         [ALERT] Oversized packet detected! (Consecutive threat <streak>/3)
+       and prompt for the next packet.
+     * If streak reaches 3:
+       - Abort audit immediately, SKIP the final report, and print:
+           CRITICAL: DDoS BURST DETECTED
+       - Return directly to the Main Menu.
+   - End of Stream (0):
+     * Stop asking for packets.
+     * If 0 valid packets were processed, print:
+         No valid packets to audit.
+       and return to the Main Menu (must not crash).
+     * If 1 or more valid packets were processed, print the Final Report:
+         --- AUDIT REPORT ---
+         Total Valid Packets : <count>
+         Total Bytes         : <total_bytes>
+         Average Packet Size : <average_with_2_decimals> bytes
+         Largest Packet      : <max_packet> bytes
+         Smallest Packet     : <min_packet> bytes
+     * Return to the Main Menu.
+
+================================================================================
+4. OPTION 2: SERVER THERMAL STRESS TEST
+================================================================================
+Simulates rack overheating behavior minute by minute under load.
+
+Exact Prompts & Input Validation:
+1. On entering Option 2, print:
+     --- SERVER THERMAL STRESS TEST ---
+2. Prompt for starting temperature:
+     Enter starting CPU temperature (°C):
+3. Prompt for duration:
+     Enter simulation duration (1-60 minutes):
+   - If outside 1 to 60, print:
+       [ERROR] Duration must be between 1 and 60 minutes. Try again.
+     and ask again until valid.
+4. Prompt for load profile:
+     Select Load Profile (1 = Normal [+3°C/min], 2 = Heavy [+7°C/min]):
+   - If neither 1 nor 2, print:
+       [ERROR] Invalid profile. Enter 1 or 2.
+     and ask again until valid.
+
+Minute-by-Minute Simulation Outputs:
+For each minute from 1 to duration:
+1. Apply heat (+3°C for Normal, +7°C for Heavy).
+2. Meltdown Check FIRST (before any cooling):
+   - If temperature >= 95°C, stop simulation immediately, print:
+       EMERGENCY SHUTDOWN AT MINUTE <minute>
+     and return to the Main Menu.
+3. Liquid Cooling Cycle (every 5th minute: 5, 10, 15, ...):
+   - Subtract 12°C.
+   - Ambient Floor: If temperature drops below 25°C, cap it at 25°C.
+   - Print:
+       Minute <minute>: <temp>°C [Cooling Pump Activated]
+4. Non-cooling minutes (if no meltdown):
+   - Print:
+       Minute <minute>: <temp>°C
+5. If all minutes finish without meltdown, print:
+     Thermal test completed safely.
+   and return to the Main Menu.
+
+================================================================================
+5. OPTION 3: SECURITY KEY INTEGRITY CHECK
+================================================================================
+Verifies whether a candidate numeric access key (positive whole number, up to
+9 digits) complies with cryptography policy.
+
+Exact Prompts & Outputs:
+1. On entering Option 3, print:
+     --- SECURITY KEY INTEGRITY CHECK ---
+2. Prompt for key:
+     Enter candidate security key (positive integer, max 9 digits):
+3. If input is <= 0 or > 999999999:
+   - Print:
+       [ERROR] Invalid key. Must be a positive number up to 9 digits.
+   - Return to the Main Menu.
+4. Evaluate ALL THREE rules:
+   - Rule 1 (Prime): Key must be prime (1 is NOT prime; 2 is prime).
+   - Rule 2 (Reverse Prime): Reversed digits must also be prime
+     (e.g., 13 -> 31 passes; 19 -> 91 fails since 91 = 7 x 13).
+   - Rule 3 (Non-Palindrome): Key cannot read the same forwards and backwards
+     (e.g., 11, 101, 131 fail).
+5. Output Result:
+   - If all 3 rules pass, print:
+       STATUS: ACCEPTED
+   - If 1 or more rules fail, print:
+       STATUS: REJECTED
+     and print EVERY specific rule that failed:
+       - Failed Rule 1: Key is not a prime number.
+       - Failed Rule 2: Reversed key is not a prime number.
+       - Failed Rule 3: Key is a palindrome.
+6. Return to the Main Menu.
+
+================================================================================
+6. OPTION 4: SHUTDOWN
+================================================================================
+- Print:
+    Shutting down RackGuard_CLI... Goodbye.
+- Close the program cleanly.
+
+================================================================================
+END OF SPECIFICATION
+================================================================================
