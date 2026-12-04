@@ -7,10 +7,9 @@ int main(){
 			system("clear");
 			printf("Number of attempts left: %d\n", attempt);
 			printf("Enter 4-digit Authorization Code: ");
-			if (scanf("%d", &PIN) != 1) {
+			if (scanf("%d", &PIN) != 1){
 				int c;
 				while ((c = getchar()) != '\n' && c != EOF);
-				system("clear");
 				printf("[ERROR] Invalid format. Numbers only. Attempts unchanged.\n");
 				sleep(2);
 				continue;
@@ -37,17 +36,52 @@ int main(){
 				system("clear");
 				printf("=== RACKGUARD CONTROL MENU ===\n1: Live Packet Stream Audit\n2: Server Thermal Stress Test\n3: Security Key Integrity Check\n4: Shutdown\nSelect option: ");
 				if (scanf("%d", &user) == 1){
+					int num = 1, streak = 0, large = 0, small = 1501, bytes = 0;
+					float count = 0;
 					switch(user){
 						case 1:
-							int num = 1, streak = 0;
 							while (num){
+								if (streak==3){
+									printf("CRITICAL: DDoS BURST DETECTED\n");
+									sleep(2);
+									break;
+								}
 								system("clear");
 								printf("--- LIVE PACKET STREAM AUDIT (Enter 0 to finish) ---\n");
 								printf("Enter packet size (bytes): ");
 								if (scanf("%d", &num) == 1){
 									if (num<0){
 										printf("[WARNING] Corrupted packet ignored.\n");
-										if (++streak == 3) break;
+										sleep(2);
+									}
+									else if (num>0 && num<=1500){
+										streak = 0;
+										printf("[OK] Normal packet logged.\n");
+										sleep(2);
+										count++;
+										bytes += num;
+										if (large-num<=0){
+											large = num;
+										}
+										if (num/small==0){
+											small = num;
+										}
+									}
+									else if (num==0){
+										if (count==0){
+											printf("No valid packets to audit.\n");
+											sleep(2);
+											break;
+										}
+										else{
+											printf("--- AUDIT REPORT ---\nTotal Valid Packets : %.0f\nTotal Bytes         : %d\nAverage Packet Size : %.2f bytes\nLargest Packet      : %d bytes\nSmallest Packet     : %d bytes\n", count, bytes, bytes/count, large, small);
+											sleep(5);
+											break;
+										}
+									}
+									else{
+										streak++;
+										printf("[ALERT] Oversized packet detected! (Consecutive threat %d/3)\n", streak);
 										sleep(2);
 									}
 								}
